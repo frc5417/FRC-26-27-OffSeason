@@ -30,42 +30,8 @@ public final class Constants {
   }
 
   public static class Identification {
-    public static final int turretId = 51;
-    public static final int beltIndexerId = 52;
-    public static final int intakeId = 53;
-    public static final int intakeAngleId = 54;
-    public static final int shooterParentId = 55;
-    // public static final int shooterChildId = 55;
     public static final int pigeonId = 59;
     public static final int servoHubID = 60;
-  }
-
-  public static class BeltIndexerConstants {
-    public static final double beltIndexerVoltage = -4;
-  }
-
-  public static class IntakeConstants {
-    public static final double intakeFloor = 0.0;
-    public static final double intakeUp = -1.5;
-    public static final double intakeVoltage = -4;
-
-    public static final double intakekP = 0.50;
-    public static final double intakekI = 0.0;
-    public static final double intakekD = 0.0;
-  }
-
-  public static class ShooterConstants {
-    public static final boolean shooterChildInvert = true;
-    public static final double shooterVelocity = 5000;
-    public static final double kP = 0.00175;
-    public static final double kI = 0;
-    public static final double kD = 0;
-  }
-
-  public static class TurretConstants {
-    public static final double turretkP = 0.01;
-    public static final double turretkI = 0;
-    public static final double turretkD = 0;
   }
 
   public static class HardwareConstants {
@@ -107,15 +73,15 @@ public final class Constants {
     public static final double kBackRightChassisAngularOffset = 0; // Math.PI / 2;
 
     // SPARK MAX CAN IDs
-    public static final int kFrontLeftDrivingCanId = 21;
-    public static final int kRearLeftDrivingCanId = 31;
-    public static final int kFrontRightDrivingCanId = 11;
-    public static final int kRearRightDrivingCanId = 41;
+    public static final int kFrontLeftDrivingCanId = 3;
+    public static final int kRearLeftDrivingCanId = 1;
+    public static final int kFrontRightDrivingCanId = 5;
+    public static final int kRearRightDrivingCanId = 7;
 
-    public static final int kFrontLeftTurningCanId = 22;
-    public static final int kRearLeftTurningCanId = 32;
-    public static final int kFrontRightTurningCanId = 12;
-    public static final int kRearRightTurningCanId = 42;
+    public static final int kFrontLeftTurningCanId = 4;
+    public static final int kRearLeftTurningCanId = 2;
+    public static final int kFrontRightTurningCanId = 6;
+    public static final int kRearRightTurningCanId = 8;
 
     public static final boolean kGyroReversed = false;
   }
@@ -125,7 +91,7 @@ public final class Constants {
     // The MAXSwerve module can be configured with one of three pinion gears: 12T,
     // 13T, or 14T. This changes the drive speed of the module (a pinion gear with
     // more teeth will result in a robot that drives faster).
-    public static final int kDrivingMotorPinionTeeth = 15;
+    public static final int kDrivingMotorPinionTeeth = 13;
 
     // Calculations required for driving motor conversion factors and feed forward
     public static final double kDrivingMotorFreeSpeedRps = VortexMotorConstants.kFreeSpeedRpm / 60;
