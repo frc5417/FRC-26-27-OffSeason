@@ -82,10 +82,6 @@ public class RobotContainer {
         /* Drivetrain Keybinds */
         m_driverController.leftTrigger().whileTrue(new RunCommand(() -> m_robotDrive.setX(), m_robotDrive));
         m_driverController.start().onTrue(new InstantCommand(() -> m_robotDrive.zeroHeading(), m_robotDrive));
-
-        /* Controller Binding Key */
-        SmartDashboard.putString("Drivetrain", "Hold L Trigger = Swerve X Mode \n Tap Menu = Reset Gyro");
-        // SmartDashboard.putString("Belt Indexer", "Hold R Trigger = Turn On");
     }
 
     /**
