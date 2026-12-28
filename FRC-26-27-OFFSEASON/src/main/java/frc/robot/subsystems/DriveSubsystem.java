@@ -11,6 +11,8 @@ import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
+import edu.wpi.first.util.sendable.Sendable;
+import edu.wpi.first.util.sendable.SendableBuilder;
 import edu.wpi.first.hal.FRCNetComm.tInstances;
 import edu.wpi.first.hal.FRCNetComm.tResourceType;
 import edu.wpi.first.hal.HAL;
@@ -49,10 +51,6 @@ public class DriveSubsystem extends SubsystemBase {
       DriveConstants.kBackRightChassisAngularOffset);
   private final Pigeon2 m_pigeon = new Pigeon2(Constants.Identification.pigeonId, "rio");
   private final Field2d m_field = new Field2d();
-  private final edu.wpi.first.wpilibj.smartdashboard.FieldObject2d m_frontLeftField = m_field.getObject("Front Left Wheel");
-  private final edu.wpi.first.wpilibj.smartdashboard.FieldObject2d m_frontRightField = m_field.getObject("Front Right Wheel");
-  private final edu.wpi.first.wpilibj.smartdashboard.FieldObject2d m_rearLeftField = m_field.getObject("Rear Left Wheel");
-  private final edu.wpi.first.wpilibj.smartdashboard.FieldObject2d m_rearRightField = m_field.getObject("Rear Right Wheel");
   private final SwerveDrivePoseEstimator m_poseEstimator = new SwerveDrivePoseEstimator(
     DriveConstants.kDriveKinematics, 
     m_pigeon.getRotation2d(), 
@@ -64,8 +62,12 @@ public class DriveSubsystem extends SubsystemBase {
     },
     new Pose2d()
   );
-  private Pose2d m_lastPose = new Pose2d();
   private double m_totalDistanceMeters = 0.0;
+  private Pose2d m_lastPose = new Pose2d();
+  private Rotation2d m_wheelOdometryHeading = new Rotation2d();
+  public Rotation2d getWheelOdometryHeading() {
+    return m_wheelOdometryHeading;
+  }
   private Translation2d m_distanceOrigin = new Translation2d();
   private SwerveModulePosition[] getModulePositions() {
     return new SwerveModulePosition[] {
@@ -75,6 +77,7 @@ public class DriveSubsystem extends SubsystemBase {
       m_rearRight.getPosition()
     };
   }
+  private SwerveModulePosition[] m_previousModulePositions = getModulePositions();
 
   /** Creates a new DriveSubsystem. */
   public DriveSubsystem() {
@@ -87,6 +90,23 @@ public class DriveSubsystem extends SubsystemBase {
     HAL.report(tResourceType.kResourceType_RobotDrive, tInstances.kRobotDriveSwerve_MaxSwerve);
 
     SmartDashboard.putData("Field", m_field);
+
+    // Elastic Swerve Drive visualization
+    SmartDashboard.putData("Swerve Drive", new Sendable() {
+      @Override
+      public void initSendable(SendableBuilder builder) {
+        builder.setSmartDashboardType("SwerveDrive");
+        builder.addDoubleProperty("Front Left Angle", () -> m_frontLeft.getState().angle.getRadians(), null);
+        builder.addDoubleProperty("Front Left Velocity", () -> m_frontLeft.getState().speedMetersPerSecond, null);
+        builder.addDoubleProperty("Front Right Angle", () -> m_frontRight.getState().angle.getRadians(), null);
+        builder.addDoubleProperty("Front Right Velocity", () -> m_frontRight.getState().speedMetersPerSecond, null);
+        builder.addDoubleProperty("Rear Left Angle", () -> m_rearLeft.getState().angle.getRadians(), null);
+        builder.addDoubleProperty("Rear Left Velocity", () -> m_rearLeft.getState().speedMetersPerSecond, null);
+        builder.addDoubleProperty("Rear Right Angle", () -> m_rearRight.getState().angle.getRadians(), null);
+        builder.addDoubleProperty("Rear Right Velocity", () -> m_rearRight.getState().speedMetersPerSecond, null);
+        builder.addDoubleProperty("Robot Angle", () -> m_pigeon.getRotation2d().getRadians(), null);
+      }
+    });
 
     RobotConfig config;
     try {
@@ -126,22 +146,35 @@ public class DriveSubsystem extends SubsystemBase {
     Pose2d currentPose = getPose();
     // Update robot and wheel positions on Field2d
     m_field.setRobotPose(currentPose);
-    updateWheelPositions(currentPose);
     // Calculate hypotenuse (straight line displacement)
     double deltaX = currentPose.getX() - m_distanceOrigin.getX();
     double deltaY = currentPose.getY() - m_distanceOrigin.getY();
     double hypotenuseMeters = Math.hypot(deltaX, deltaY);
-    SmartDashboard.putNumber("Straight/Hypotenuse Distance (inches)", Units.metersToInches(hypotenuseMeters));
-    SmartDashboard.putNumber("X Displacement (inches)", Units.metersToInches(deltaX));
-    SmartDashboard.putNumber("Y Displacement (inches)", Units.metersToInches(deltaY));
     // Calculate total path distance
     m_totalDistanceMeters += currentPose.getTranslation().getDistance(m_lastPose.getTranslation());
     m_lastPose = currentPose;
-    SmartDashboard.putNumber("Total Odometer (inches)", Units.metersToInches(m_totalDistanceMeters));
-    // Display robot coordinates
-    SmartDashboard.putNumber("Robot X (meters)", currentPose.getX());
-    SmartDashboard.putNumber("Robot Y (meters)", currentPose.getY());
-    SmartDashboard.putNumber("Robot Heading (degrees)", currentPose.getRotation().getDegrees());
+    // Display wheel-based heading
+    updateWheelOdometryHeading();
+
+    // Round all the values we want to display
+    double roundedPigeonHeading = Math.round((m_pigeon.getRotation2d().getDegrees() * 1000) / 1000.0);
+    double wheelOdomHeading = Math.round((m_wheelOdometryHeading.getDegrees() * 1000) / 1000.0);
+    double estimatedRobotHeading = Math.round((currentPose.getRotation().getDegrees() * 1000) / 1000.0);
+    double robotPoseX = Math.round((Units.metersToInches(currentPose.getX()) * 1000) / 1000.0);
+    double robotPoseY = Math.round((Units.metersToInches(currentPose.getY()) * 1000) / 1000.0);
+    double hypotenuseDistance = Math.round((Units.metersToInches(hypotenuseMeters) * 1000) / 1000.0);
+    double totalPathDistance = Math.round((Units.metersToInches(m_totalDistanceMeters) * 1000) / 1000.0);
+
+    // Display Pigeon measurements
+    SmartDashboard.putNumber("Pigeon Heading (deg)", roundedPigeonHeading);
+    // Display wheel-only odometry heading
+    SmartDashboard.putNumber("Wheel Odom Heading (deg)", wheelOdomHeading);
+    // Display pose estimator measurements (both Pigeon and wheel odometry)
+    SmartDashboard.putNumber("Estimated Robot Heading (deg)", estimatedRobotHeading);
+    SmartDashboard.putNumber("Robot Pose X Coordinate (in)", robotPoseX);
+    SmartDashboard.putNumber("Robot Pose Y Coordinate (in)", robotPoseY);
+    SmartDashboard.putNumber("Hypotenuse Distance (in)", hypotenuseDistance);
+    SmartDashboard.putNumber("Total Path Distance (in)", totalPathDistance);
   }
 
   /**
@@ -282,23 +315,27 @@ public class DriveSubsystem extends SubsystemBase {
     return m_pigeon.getAngularVelocityZWorld().getValueAsDouble() * (DriveConstants.kGyroReversed ? -1.0 : 1.0);
   }
 
-  private void updateWheelPositions(Pose2d robotPose) {
-    Translation2d[] moduleLocations = {
-      new Translation2d(DriveConstants.kWheelBase/2, DriveConstants.kTrackWidth/2),
-      new Translation2d(DriveConstants.kWheelBase/ 2, -DriveConstants.kTrackWidth/2),
-      new Translation2d(-DriveConstants.kWheelBase/2, DriveConstants.kTrackWidth/2),
-      new Translation2d(-DriveConstants.kWheelBase/2, -DriveConstants.kTrackWidth/2)
-    };
-    Translation2d robotTranslation = robotPose.getTranslation();
-    Rotation2d robotRotation = robotPose.getRotation();
-    Translation2d[] fieldPositions = new Translation2d[4];
-    for (int i = 0; i < moduleLocations.length; i++) {
-      fieldPositions[i] = robotTranslation.plus(moduleLocations[i].rotateBy(robotRotation));
+  private void updateWheelOdometryHeading() {
+    SwerveModulePosition[] currentPositions = getModulePositions();
+    // Calculate the change in each wheel's position
+    SwerveModulePosition[] moduleDeltas = new SwerveModulePosition[4];
+    for (int i = 0; i < 4; i++) {
+      moduleDeltas[i] = new SwerveModulePosition(
+        currentPositions[i].distanceMeters - m_previousModulePositions[i].distanceMeters, currentPositions[i].angle
+      );
     }
-    m_frontLeftField.setPose(new Pose2d(fieldPositions[0], robotRotation));
-    m_frontRightField.setPose(new Pose2d(fieldPositions[1], robotRotation));
-    m_rearLeftField.setPose(new Pose2d(fieldPositions[2], robotRotation));
-    m_rearRightField.setPose(new Pose2d(fieldPositions[3], robotRotation));
+    // Calculate robot movement from wheel measurements
+    ChassisSpeeds wheelSpeeds = 
+      DriveConstants.kDriveKinematics.toChassisSpeeds(
+        new SwerveModuleState(moduleDeltas[0].distanceMeters, moduleDeltas[0].angle),
+        new SwerveModuleState(moduleDeltas[1].distanceMeters, moduleDeltas[1].angle),
+        new SwerveModuleState(moduleDeltas[2].distanceMeters, moduleDeltas[2].angle),
+        new SwerveModuleState(moduleDeltas[3].distanceMeters, moduleDeltas[3].angle)
+      );
+    // Integrate rotational movement
+    m_wheelOdometryHeading = m_wheelOdometryHeading.plus(Rotation2d.fromRadians(wheelSpeeds.omegaRadiansPerSecond));
+    // Save current wheel positions
+    m_previousModulePositions = currentPositions;
   }
 
   public void addVisionMeasurement(Pose2d visionPose, double timestampSeconds) {
