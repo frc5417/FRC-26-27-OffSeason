@@ -81,9 +81,9 @@ public class RobotContainer {
      * {@link JoystickButton}.
      */
     private void configureBindings() {
-        /* Drivetrain Keybinds */
         m_driverController.leftTrigger().whileTrue(new RunCommand(() -> m_robotDrive.setX(), m_robotDrive));
         m_driverController.start().onTrue(new InstantCommand(() -> m_robotDrive.zeroHeading(), m_robotDrive));
+        m_driverController.back().onTrue(new InstantCommand(() -> m_robotDrive.resetStraightDistance(), m_robotDrive));
     }
 
     /**

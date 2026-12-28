@@ -13,8 +13,10 @@ import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import edu.wpi.first.hal.FRCNetComm.tInstances;
 import edu.wpi.first.hal.FRCNetComm.tResourceType;
 import edu.wpi.first.hal.HAL;
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
@@ -46,8 +48,8 @@ public class DriveSubsystem extends SubsystemBase {
       DriveConstants.kBackRightChassisAngularOffset);
   private final Pigeon2 m_pigeon = new Pigeon2(Constants.Identification.pigeonId, "rio");
   private final Field2d m_field = new Field2d();
-
-  // Changed SwerveDriveOdometry to SwerveDrivePoseEstimator
+  private Pose2d m_lastPose = new Pose2d();
+  private double m_totalDistanceMeters = 0.0;
   private final SwerveDrivePoseEstimator m_poseEstimator = new SwerveDrivePoseEstimator(
     DriveConstants.kDriveKinematics, 
     m_pigeon.getRotation2d(), 
@@ -59,17 +61,7 @@ public class DriveSubsystem extends SubsystemBase {
     },
     new Pose2d()
   );
-  
-  // // Odometry class for tracking robot pose
-  // SwerveDriveOdometry m_odometry = new SwerveDriveOdometry(
-  //     DriveConstants.kDriveKinematics,
-  //     Rotation2d.fromDegrees(m_pigeon.getRotation2d().getDegrees()),
-  //     new SwerveModulePosition[] {
-  //         m_frontLeft.getPosition(),
-  //         m_frontRight.getPosition(),
-  //         m_rearLeft.getPosition(),
-  //         m_rearRight.getPosition()
-  //     });
+  private Translation2d m_distanceOrigin = new Translation2d();
 
   /** Creates a new DriveSubsystem. */
   public DriveSubsystem() {
@@ -96,7 +88,7 @@ public class DriveSubsystem extends SubsystemBase {
       this::getRobotRelativeSpeeds,
       (speeds, feedforwards) -> driveRobotRelative(speeds),
       new PPHolonomicDriveController(
-        new PIDConstants(0.0, 0.0, 0.0), new PIDConstants(0.0, 0.0, 0.0)
+        new PIDConstants(5.0, 0.0, 0.0), new PIDConstants(5.0, 0.0, 0.0)
       ),
       config,
       () -> {
@@ -122,6 +114,17 @@ public class DriveSubsystem extends SubsystemBase {
         m_rearRight.getPosition()
       }
     );
+    Pose2d currentPose = getPose();
+    
+    // Straight line distance from starting center point in inches
+    double straightLineMeters = currentPose.getTranslation().getDistance(m_distanceOrigin);
+    SmartDashboard.putNumber("Straight Distance (in)", Units.metersToInches(straightLineMeters));
+
+    // Total odometer path distance rolled in inches
+    m_totalDistanceMeters += currentPose.getTranslation().getDistance(m_lastPose.getTranslation());
+    m_lastPose = currentPose;
+    SmartDashboard.putNumber("Total Odometer (in)", Units.metersToInches(m_totalDistanceMeters));
+
     // Update the dashboard field widget every loop
     m_field.setRobotPose(getPose());
   }
@@ -142,6 +145,15 @@ public class DriveSubsystem extends SubsystemBase {
    */
   public void resetOdometry(Pose2d pose) {
     m_poseEstimator.resetPose(pose);
+    m_lastPose = pose;
+    m_totalDistanceMeters = 0.0;
+  }
+
+  /*
+   * Resets the straight line distance origin to the robot's current position
+   */
+  public void resetStraightDistance() {
+    m_distanceOrigin = getPose().getTranslation();
   }
 
   /**
