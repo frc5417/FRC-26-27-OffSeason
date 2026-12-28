@@ -157,13 +157,13 @@ public class DriveSubsystem extends SubsystemBase {
     updateWheelOdometryHeading();
 
     // Round all the values we want to display
-    double roundedPigeonHeading = Math.round((m_pigeon.getRotation2d().getDegrees() * 1000) / 1000.0);
-    double wheelOdomHeading = Math.round((m_wheelOdometryHeading.getDegrees() * 1000) / 1000.0);
-    double estimatedRobotHeading = Math.round((currentPose.getRotation().getDegrees() * 1000) / 1000.0);
-    double robotPoseX = Math.round((Units.metersToInches(currentPose.getX()) * 1000) / 1000.0);
-    double robotPoseY = Math.round((Units.metersToInches(currentPose.getY()) * 1000) / 1000.0);
-    double hypotenuseDistance = Math.round((Units.metersToInches(hypotenuseMeters) * 1000) / 1000.0);
-    double totalPathDistance = Math.round((Units.metersToInches(m_totalDistanceMeters) * 1000) / 1000.0);
+    double roundedPigeonHeading = Math.round((m_pigeon.getRotation2d().getDegrees() * 1000.0) / 1000.0);
+    double wheelOdomHeading = Math.round((m_wheelOdometryHeading.getDegrees() * 1000.0) / 1000.0);
+    double estimatedRobotHeading = Math.round((currentPose.getRotation().getDegrees() * 1000.0) / 1000.0);
+    double robotPoseX = Math.round((Units.metersToInches(currentPose.getX()) * 1000.0) / 1000.0);
+    double robotPoseY = Math.round((Units.metersToInches(currentPose.getY()) * 1000.0) / 1000.0);
+    double hypotenuseDistance = Math.round((Units.metersToInches(hypotenuseMeters) * 1000.0) / 1000.0);
+    double totalPathDistance = Math.round((Units.metersToInches(m_totalDistanceMeters) * 1000.0) / 1000.0);
 
     // Display Pigeon measurements
     SmartDashboard.putNumber("Pigeon Heading (deg)", roundedPigeonHeading);
