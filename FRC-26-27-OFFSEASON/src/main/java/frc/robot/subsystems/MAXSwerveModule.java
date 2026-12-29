@@ -4,6 +4,7 @@
 
 package frc.robot.subsystems;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
@@ -71,6 +72,8 @@ public class MAXSwerveModule extends SubsystemBase {
     m_chassisAngularOffset = chassisAngularOffset;
     m_desiredState.angle = new Rotation2d(m_turningEncoder.getPosition());
     m_drivingEncoder.setPosition(0);
+     // Enables continuous PID input (359 deg and 1 deg are only 2 degrees apart)
+    turningPID.enableContinuousInput(-Math.PI, Math.PI);
   }
 
   /**
@@ -108,17 +111,23 @@ public class MAXSwerveModule extends SubsystemBase {
     SwerveModuleState correctedDesiredState = new SwerveModuleState();
     correctedDesiredState.speedMetersPerSecond = desiredState.speedMetersPerSecond;
     correctedDesiredState.angle = desiredState.angle.plus(Rotation2d.fromRadians(m_chassisAngularOffset));
-
-    // Optimize the reference state to avoid spinning further than 90 degrees.
-    correctedDesiredState.optimize(new Rotation2d(m_turningEncoder.getPosition()));
-
-    // Command driving and turning SPARKS towards their respective setpoints.
+    // Current steering angle
+    double currentAngle = m_turningEncoder.getPosition();
+    // Calculate shortest angular difference
+    double targetAngle = correctedDesiredState.angle.getRadians();
+    double angleDifference = MathUtil.angleModulus(targetAngle - currentAngle);
+    // Optimization - reverse wheel speed if steering rotation exceeds 90 degrees
+    if (Math.abs(angleDifference) > Math.PI / 2) {
+        correctedDesiredState.speedMetersPerSecond *= -1;
+        angleDifference = MathUtil.angleModulus(angleDifference + Math.PI);
+    }
+    // Calculate optimized target angle
+    double optimizedAngle = currentAngle + angleDifference;
+    // Set drive motor velocity
     m_drivingClosedLoopController.setSetpoint(correctedDesiredState.speedMetersPerSecond, ControlType.kVelocity);
-    // m_turningClosedLoopController.setSetpoint(correctedDesiredState.angle.getRadians(),
-    // ControlType.kPosition);
-    m_turningSpark.set(turningPID.calculate(m_turningEncoder.getPosition(), correctedDesiredState.angle.getRadians()));
-
-    m_desiredState = desiredState;
+    // Set turning motor
+    m_turningSpark.set(turningPID.calculate(currentAngle, optimizedAngle));
+    m_desiredState = new SwerveModuleState(correctedDesiredState.speedMetersPerSecond, new Rotation2d(optimizedAngle));
   }
 
   /** Zeroes all the SwerveModule encoders. */
