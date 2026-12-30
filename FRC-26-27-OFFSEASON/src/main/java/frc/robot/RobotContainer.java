@@ -5,6 +5,7 @@
 package frc.robot;
 
 import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.commands.FollowPathCommand;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
@@ -51,21 +52,19 @@ public class RobotContainer {
      */
     public RobotContainer() {
         configureBindings();
+        robotInit();
         m_robotDrive.setDefaultCommand(
               // The left stick controls translation of the robot.
               // Turning is controlled by the X axis of the right stick.
               new RunCommand(
                   () -> m_robotDrive.drive(
-                      -MathUtil.applyDeadband(m_driverController.getLeftY(),
-                          OperatorConstants.kDriveDeadband),
-                      -MathUtil.applyDeadband(m_driverController.getLeftX(),
-                          OperatorConstants.kDriveDeadband),
-                      -MathUtil.applyDeadband(m_driverController.getRightX(),
-                          OperatorConstants.kDriveDeadband),
-                          true),
+                      -MathUtil.applyDeadband(m_driverController.getLeftY(), OperatorConstants.kDriveDeadband),
+                      -MathUtil.applyDeadband(m_driverController.getLeftX(), OperatorConstants.kDriveDeadband),
+                      -MathUtil.applyDeadband(m_driverController.getRightX(), OperatorConstants.kDriveDeadband),
+                      true),
                       m_robotDrive
-                )
-          );
+            )
+        );
         autoChooser = AutoBuilder.buildAutoChooser();
         SmartDashboard.putNumber("Match Time", DriverStation.getMatchTime());
         SmartDashboard.putData("Auto Chooser", autoChooser);
@@ -84,6 +83,10 @@ public class RobotContainer {
         m_driverController.leftTrigger().whileTrue(new RunCommand(() -> m_robotDrive.setX(), m_robotDrive));
         m_driverController.start().onTrue(new InstantCommand(() -> m_robotDrive.zeroHeading(), m_robotDrive));
         m_driverController.back().onTrue(new InstantCommand(() -> m_robotDrive.resetStraightDistance(), m_robotDrive));
+    }
+
+    public void robotInit() {
+        FollowPathCommand.warmupCommand().schedule();
     }
 
     /**

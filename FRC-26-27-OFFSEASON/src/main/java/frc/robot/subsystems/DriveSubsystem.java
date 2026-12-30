@@ -100,10 +100,10 @@ public class DriveSubsystem extends SubsystemBase {
         builder.addDoubleProperty("Front Left Velocity", () -> m_frontLeft.getState().speedMetersPerSecond, null);
         builder.addDoubleProperty("Front Right Angle", () -> m_frontRight.getState().angle.getRadians(), null);
         builder.addDoubleProperty("Front Right Velocity", () -> m_frontRight.getState().speedMetersPerSecond, null);
-        builder.addDoubleProperty("Rear Left Angle", () -> m_rearLeft.getState().angle.getRadians(), null);
-        builder.addDoubleProperty("Rear Left Velocity", () -> m_rearLeft.getState().speedMetersPerSecond, null);
-        builder.addDoubleProperty("Rear Right Angle", () -> m_rearRight.getState().angle.getRadians(), null);
-        builder.addDoubleProperty("Rear Right Velocity", () -> m_rearRight.getState().speedMetersPerSecond, null);
+        builder.addDoubleProperty("Back Left Angle", () -> m_rearLeft.getState().angle.getRadians(), null);
+        builder.addDoubleProperty("Back Left Velocity", () -> m_rearLeft.getState().speedMetersPerSecond, null);
+        builder.addDoubleProperty("Back Right Angle", () -> m_rearRight.getState().angle.getRadians(), null);
+        builder.addDoubleProperty("Back Right Velocity", () -> m_rearRight.getState().speedMetersPerSecond, null);
         builder.addDoubleProperty("Robot Angle", () -> m_pigeon.getRotation2d().getRadians(), null);
       }
     });
@@ -121,7 +121,7 @@ public class DriveSubsystem extends SubsystemBase {
       this::getRobotRelativeSpeeds,
       (speeds, feedforwards) -> driveRobotRelative(speeds),
       new PPHolonomicDriveController(
-        new PIDConstants(5.0, 0.0, 0.0), new PIDConstants(5.0, 0.0, 0.0)
+        new PIDConstants(8.0, 0.0, 0.0), new PIDConstants(7.0, 0.0, 0.0)
       ),
       config,
       () -> {
@@ -157,9 +157,9 @@ public class DriveSubsystem extends SubsystemBase {
     updateWheelOdometryHeading();
 
     // Round all the values we want to display
-    double roundedPigeonHeading = Math.round((m_pigeon.getRotation2d().getDegrees() * 1000.0) / 1000.0);
-    double wheelOdomHeading = Math.round((m_wheelOdometryHeading.getDegrees() * 1000.0) / 1000.0);
-    double estimatedRobotHeading = Math.round((currentPose.getRotation().getDegrees() * 1000.0) / 1000.0);
+    double roundedPigeonHeading = Math.round((m_pigeon.getRotation2d().getDegrees() * 100.00) / 100.00);
+    double wheelOdomHeading = Math.round((m_wheelOdometryHeading.getDegrees() * 100.00) / 100.00);
+    double estimatedRobotHeading = Math.round((currentPose.getRotation().getDegrees() * 100.00) / 100.00);
     double robotPoseX = Math.round((Units.metersToInches(currentPose.getX()) * 1000.0) / 1000.0);
     double robotPoseY = Math.round((Units.metersToInches(currentPose.getY()) * 1000.0) / 1000.0);
     double hypotenuseDistance = Math.round((Units.metersToInches(hypotenuseMeters) * 1000.0) / 1000.0);

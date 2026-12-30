@@ -18,6 +18,9 @@ import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkFlexConfig;
+
+import static edu.wpi.first.units.Units.Rotation;
+
 import com.revrobotics.AbsoluteEncoder;
 import com.revrobotics.RelativeEncoder;
 import com.revrobotics.PersistMode;
@@ -109,25 +112,46 @@ public class MAXSwerveModule extends SubsystemBase {
   public void setDesiredState(SwerveModuleState desiredState) {
     // Apply chassis angular offset to the desired state.
     SwerveModuleState correctedDesiredState = new SwerveModuleState();
-    correctedDesiredState.speedMetersPerSecond = desiredState.speedMetersPerSecond;
+
+    // velocity dampening
+    double cosTheta = new Rotation2d(m_turningEncoder.getPosition()).relativeTo(desiredState.angle).getCos();
+    correctedDesiredState.speedMetersPerSecond = desiredState.speedMetersPerSecond * Math.abs(cosTheta);
+
+    // correctedDesiredState.speedMetersPerSecond = desiredState.speedMetersPerSecond;
     correctedDesiredState.angle = desiredState.angle.plus(Rotation2d.fromRadians(m_chassisAngularOffset));
-    // Current steering angle
-    double currentAngle = m_turningEncoder.getPosition();
-    // Calculate shortest angular difference
-    double targetAngle = correctedDesiredState.angle.getRadians();
-    double angleDifference = MathUtil.angleModulus(targetAngle - currentAngle);
-    // Optimization - reverse wheel speed if steering rotation exceeds 90 degrees
-    if (Math.abs(angleDifference) > Math.PI / 2) {
-        correctedDesiredState.speedMetersPerSecond *= -1;
-        angleDifference = MathUtil.angleModulus(angleDifference + Math.PI);
-    }
-    // Calculate optimized target angle
-    double optimizedAngle = currentAngle + angleDifference;
-    // Set drive motor velocity
+
+    // Optimize the reference state to avoid spinning further than 90 degrees.
+    correctedDesiredState.optimize(new Rotation2d(m_turningEncoder.getPosition()));
+
+    // Command driving and turning SPARKS towards their respective setpoints.
     m_drivingClosedLoopController.setSetpoint(correctedDesiredState.speedMetersPerSecond, ControlType.kVelocity);
-    // Set turning motor
-    m_turningSpark.set(turningPID.calculate(currentAngle, optimizedAngle));
-    m_desiredState = new SwerveModuleState(correctedDesiredState.speedMetersPerSecond, new Rotation2d(optimizedAngle));
+    // m_turningClosedLoopController.setSetpoint(correctedDesiredState.angle.getRadians(),
+    // ControlType.kPosition);
+    m_turningSpark.set(turningPID.calculate(m_turningEncoder.getPosition(), correctedDesiredState.angle.getRadians()));
+
+    m_desiredState = desiredState;
+
+    // // Apply chassis angular offset to the desired state.
+    // SwerveModuleState correctedDesiredState = new SwerveModuleState();
+    // correctedDesiredState.speedMetersPerSecond = desiredState.speedMetersPerSecond;
+    // correctedDesiredState.angle = desiredState.angle.plus(Rotation2d.fromRadians(m_chassisAngularOffset));
+    // // Current steering angle
+    // double currentAngle = m_turningEncoder.getPosition();
+    // // Calculate shortest angular difference
+    // double targetAngle = correctedDesiredState.angle.getRadians();
+    // double angleDifference = MathUtil.angleModulus(targetAngle - currentAngle);
+    // // Optimization - reverse wheel speed if steering rotation exceeds 90 degrees
+    // if (Math.abs(angleDifference) > Math.PI / 2) {
+    //     correctedDesiredState.speedMetersPerSecond *= -1;
+    //     angleDifference = MathUtil.angleModulus(angleDifference + Math.PI);
+    // }
+    // // Calculate optimized target angle
+    // double optimizedAngle = currentAngle + angleDifference;
+    // // Set drive motor velocity
+    // m_drivingClosedLoopController.setSetpoint(correctedDesiredState.speedMetersPerSecond, ControlType.kVelocity);
+    // // Set turning motor
+    // m_turningSpark.set(turningPID.calculate(currentAngle, optimizedAngle));
+    // m_desiredState = new SwerveModuleState(correctedDesiredState.speedMetersPerSecond, new Rotation2d(optimizedAngle));
   }
 
   /** Zeroes all the SwerveModule encoders. */
